@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Competitor Sitemap Explorer</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --panel: #141a2e;
+    --panel-2: #1b2340;
+    --line: #27304f;
+    --text: #e8ecf8;
+    --muted: #93a0c2;
+    --accent: #5b8cff;
+    --accent-2: #7c5bff;
+    --good: #35d07f;
+    --post: #5b8cff;
+    --page: #35d07f;
+    --product: #ffb020;
+    --category: #ff6b9d;
+    --tag: #a78bfa;
+    --author: #22d3ee;
+    --other: #93a0c2;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: radial-gradient(1200px 600px at 70% -10%, #1a2448 0%, var(--bg) 55%);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 32px 20px 80px; }
+  header h1 {
+    font-size: 28px; margin: 0 0 6px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  header p { color: var(--muted); margin: 0 0 24px; font-size: 15px; }
+
+  .searchbar {
+    display: flex; gap: 10px; flex-wrap: wrap;
+    background: var(--panel); border: 1px solid var(--line);
+    padding: 14px; border-radius: var(--radius);
+  }
+  .searchbar input {
+    flex: 1; min-width: 220px; background: var(--panel-2); border: 1px solid var(--line);
+    color: var(--text); padding: 12px 14px; border-radius: 10px; font-size: 15px; outline: none;
+  }
+  .searchbar input:focus { border-color: var(--accent); }
+  button {
+    cursor: pointer; border: none; border-radius: 10px; font-size: 15px; font-weight: 600;
+    padding: 12px 20px; color: #fff;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    transition: transform .05s ease, opacity .15s ease;
+  }
+  button:hover { opacity: .92; }
+  button:active { transform: translateY(1px); }
+  button[disabled] { opacity: .5; cursor: not-allowed; }
+  button.ghost { background: var(--panel-2); border: 1px solid var(--line); color: var(--text); font-weight: 500; }
+
+  .status { margin: 16px 2px; min-height: 22px; color: var(--muted); font-size: 14px; }
+  .status .err { color: #ff8095; }
+  .spinner {
+    display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line);
+    border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite;
+    vertical-align: -2px; margin-right: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .summary { display: none; margin: 18px 0; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 14px; text-align: center;
+  }
+  .card .n { font-size: 24px; font-weight: 700; }
+  .card .l { font-size: 12px; color: var(--muted); text-transform: capitalize; margin-top: 2px; }
+
+  .controls { display: none; gap: 10px; flex-wrap: wrap; align-items: center; margin: 20px 0 10px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip {
+    cursor: pointer; user-select: none; font-size: 13px; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--panel-2); color: var(--muted);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--other); }
+  .chip.active { color: var(--text); border-color: var(--accent); background: var(--panel); }
+  .filterbox {
+    flex: 1; min-width: 180px; background: var(--panel-2); border: 1px solid var(--line);
+    color: var(--text); padding: 9px 12px; border-radius: 10px; outline: none; font-size: 14px;
+  }
+  .filterbox:focus { border-color: var(--accent); }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; display: none; }
+  thead th {
+    position: sticky; top: 0; text-align: left; font-size: 12px; text-transform: uppercase;
+    letter-spacing: .04em; color: var(--muted); padding: 10px 12px; background: var(--bg);
+    border-bottom: 1px solid var(--line); cursor: pointer; white-space: nowrap;
+  }
+  thead th:hover { color: var(--text); }
+  tbody td { padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: top; }
+  tbody tr:hover { background: var(--panel); }
+  .type-badge {
+    font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+    color: #0b1020; text-transform: capitalize;
+  }
+  a.loc { color: var(--muted); text-decoration: none; word-break: break-all; font-size: 13px; }
+  a.loc:hover { color: var(--accent); text-decoration: underline; }
+  .ttl { color: var(--text); font-weight: 500; }
+  .muted-ttl { color: #4b5578; font-weight: 400; }
+  .date { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .idx { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .empty { color: var(--muted); padding: 24px 4px; display: none; }
+  .foot { margin-top: 26px; color: var(--muted); font-size: 13px; text-align: center; }
+  .examples { margin-top: 10px; font-size: 13px; color: var(--muted); }
+  .examples a { color: var(--accent); cursor: pointer; text-decoration: none; margin: 0 4px; }
+  .examples a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Competitor Sitemap Explorer</h1>
+    <p>Paste any website. It reads the site's sitemaps and lists every post &amp; page it can find.</p>
+  </header>
+
+  <form class="searchbar" id="form">
+    <input id="url" type="text" placeholder="competitor.com  or  https://competitor.com" autocomplete="off" spellcheck="false" />
+    <button id="go" type="submit">Explore</button>
+  </form>
+  <div class="examples">
+    Try:
+    <a data-ex="https://moz.com">moz.com</a>·
+    <a data-ex="https://smashingmagazine.com">smashingmagazine.com</a>·
+    <a data-ex="https://wordpress.org">wordpress.org</a>
+  </div>
+
+  <div class="status" id="status"></div>
+
+  <section class="summary" id="summary">
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <div class="controls" id="controls">
+    <div class="chips" id="chips"></div>
+    <input class="filterbox" id="filter" type="text" placeholder="Search within results…" />
+    <button class="ghost" id="titles" type="button">✎ Get titles</button>
+    <button class="ghost" id="csv" type="button">⬇ Export CSV</button>
+  </div>
+
+  <table id="table">
+    <thead>
+      <tr>
+        <th data-sort="idx" style="width:44px">#</th>
+        <th data-sort="type" style="width:96px">Type</th>
+        <th data-sort="title">Title</th>
+        <th data-sort="loc">URL</th>
+        <th data-sort="lastmod" style="width:118px">Last modified</th>
+      </tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div class="empty" id="empty">No URLs match your filters.</div>
+
+  <div class="foot">Reads public sitemaps only · Runs on your own backend · <span id="meta"></span></div>
+</div>
+
+<script>
+const TYPE_COLORS = {
+  post: '#5b8cff', page: '#35d07f', product: '#ffb020',
+  category: '#ff6b9d', tag: '#a78bfa', author: '#22d3ee', other: '#93a0c2',
+};
+
+const $ = (id) => document.getElementById(id);
+let DATA = { urls: [] };
+let activeTypes = new Set();
+let sortKey = 'idx', sortDir = 1;
+const TITLES = {}; // loc -> title (filled on demand)
+let titlesRunning = false;
+
+function plural(k) {
+  if (k === 'category') return 'Categories';
+  return k.charAt(0).toUpperCase() + k.slice(1) + 's';
+}
+function fmtDate(s) {
+  if (!s) return '—';
+  const d = new Date(s);
+  if (isNaN(d)) return s.slice(0, 10);
+  return d.toISOString().slice(0, 10);
+}
+
+async function run(site) {
+  if (!site) return;
+  const status = $('status');
+  for (const k in TITLES) delete TITLES[k]; // reset titles for the new site
+  $('go').disabled = true;
+  status.innerHTML = '<span class="spinner"></span>Fetching sitemaps for <b>' + escapeHtml(site) + '</b>…';
+  $('summary').style.display = 'none';
+  $('controls').style.display = 'none';
+  $('table').style.display = 'none';
+  $('empty').style.display = 'none';
+  try {
+    const res = await fetch('/api/explore?url=' + encodeURIComponent(site));
+    const json = await res.json();
+    if (!json.ok) {
+      status.innerHTML = '<span class="err">⚠ ' + escapeHtml(json.error || 'Something went wrong.') + '</span>';
+      return;
+    }
+    DATA = json;
+    activeTypes = new Set(Object.keys(json.counts));
+    const noteTxt = (json.notes && json.notes.length) ? ' · ' + json.notes.join(' ') : '';
+    status.innerHTML = '✓ Found <b>' + json.total + '</b> URLs across <b>' +
+      json.sitemaps.filter(s => s.type !== 'error').length + '</b> sitemap files in ' +
+      (json.tookMs / 1000).toFixed(1) + 's' + escapeHtml(noteTxt);
+    $('meta').textContent = json.site;
+    renderSummary();
+    renderChips();
+    renderRows();
+    $('summary').style.display = 'block';
+    $('controls').style.display = 'flex';
+    // Auto-load titles for the first results so they appear without a click.
+    getTitles({ auto: true });
+  } catch (e) {
+    status.innerHTML = '<span class="err">⚠ Request failed: ' + escapeHtml(String(e.message || e)) + '</span>';
+  } finally {
+    $('go').disabled = false;
+  }
+}
+
+function renderSummary() {
+  const order = ['post', 'page', 'product', 'category', 'tag', 'author', 'other'];
+  const entries = order.filter(k => DATA.counts[k]).map(k => [k, DATA.counts[k]]);
+  const cards = [['total', DATA.total], ...entries];
+  $('cards').innerHTML = cards.map(([k, n]) => {
+    const color = k === 'total' ? 'var(--text)' : TYPE_COLORS[k] || '#93a0c2';
+    return '<div class="card"><div class="n" style="color:' + color + '">' + n +
+      '</div><div class="l">' + (k === 'total' ? 'Total URLs' : plural(k)) + '</div></div>';
+  }).join('');
+}
+
+function renderChips() {
+  const order = ['post', 'page', 'product', 'category', 'tag', 'author', 'other'];
+  const types = order.filter(k => DATA.counts[k]);
+  $('chips').innerHTML = types.map(t =>
+    '<span class="chip active" data-type="' + t + '"><span class="dot" style="background:' +
+    (TYPE_COLORS[t] || '#93a0c2') + '"></span>' + t + ' (' + DATA.counts[t] + ')</span>'
+  ).join('');
+  $('chips').querySelectorAll('.chip').forEach(chip => {
+    chip.onclick = () => {
+      const t = chip.dataset.type;
+      if (activeTypes.has(t)) { activeTypes.delete(t); chip.classList.remove('active'); }
+      else { activeTypes.add(t); chip.classList.add('active'); }
+      renderRows();
+    };
+  });
+}
+
+function currentRows() {
+  const q = $('filter').value.trim().toLowerCase();
+  let rows = DATA.urls.filter(u => activeTypes.has(u.type));
+  if (q) rows = rows.filter(u =>
+    u.loc.toLowerCase().includes(q) || (TITLES[u.loc] || '').toLowerCase().includes(q));
+  rows = rows.map((u) => ({ ...u, idx: DATA.urls.indexOf(u) + 1, title: TITLES[u.loc] || '' }));
+  const dir = sortDir;
+  rows.sort((a, b) => {
+    let x = a[sortKey], y = b[sortKey];
+    if (sortKey === 'idx') { x = a.idx; y = b.idx; }
+    if (x < y) return -1 * dir;
+    if (x > y) return 1 * dir;
+    return 0;
+  });
+  return rows;
+}
+
+function renderRows() {
+  const rows = currentRows();
+  const tbody = $('rows');
+  if (!rows.length) {
+    $('table').style.display = 'none';
+    $('empty').style.display = 'block';
+    return;
+  }
+  $('empty').style.display = 'none';
+  $('table').style.display = 'table';
+  tbody.innerHTML = rows.map((u, i) => {
+    const c = TYPE_COLORS[u.type] || '#93a0c2';
+    const title = u.title
+      ? '<span class="ttl">' + escapeHtml(u.title) + '</span>'
+      : '<span class="ttl muted-ttl">—</span>';
+    return '<tr>' +
+      '<td class="idx">' + (i + 1) + '</td>' +
+      '<td><span class="type-badge" style="background:' + c + '">' + u.type + '</span></td>' +
+      '<td>' + title + '</td>' +
+      '<td><a class="loc" href="' + escapeAttr(u.loc) + '" target="_blank" rel="noopener">' + escapeHtml(u.loc) + '</a></td>' +
+      '<td class="date">' + fmtDate(u.lastmod) + '</td>' +
+      '</tr>';
+  }).join('');
+}
+
+// Fetch titles for the currently filtered rows, in batches, updating as we go.
+const TITLE_CAP = 600;        // hard cap per manual click
+const AUTO_TITLE_LIMIT = 250; // how many to auto-load right after a scan
+async function getTitles(opts = {}) {
+  if (titlesRunning) return;
+  const auto = !!opts.auto;
+  const cap = auto ? AUTO_TITLE_LIMIT : TITLE_CAP;
+  const rows = currentRows();
+  const todo = rows.map(r => r.loc).filter(loc => !(loc in TITLES)).slice(0, cap);
+  if (!todo.length) {
+    if (!auto) $('status').innerHTML = '✓ Titles already loaded for this view.';
+    return;
+  }
+  titlesRunning = true;
+  const btn = $('titles');
+  btn.disabled = true;
+  const status = $('status');
+  const BATCH = 15;
+  let done = 0;
+  const capped = rows.length > TITLE_CAP ? ' (capped at ' + TITLE_CAP + ')' : '';
+  try {
+    for (let i = 0; i < todo.length; i += BATCH) {
+      const slice = todo.slice(i, i + BATCH);
+      status.innerHTML = '<span class="spinner"></span>Fetching titles ' +
+        done + '/' + todo.length + capped + '…';
+      const res = await fetch('/api/titles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ urls: slice }),
+      });
+      const json = await res.json();
+      if (json && json.titles) Object.assign(TITLES, json.titles);
+      done += slice.length;
+      renderRows(); // progressive fill
+    }
+    status.innerHTML = '✓ Loaded ' + done + ' titles' + capped + '. You can now search &amp; sort by title.';
+  } catch (e) {
+    status.innerHTML = '<span class="err">⚠ Title fetch failed: ' + escapeHtml(String(e.message || e)) + '</span>';
+  } finally {
+    titlesRunning = false;
+    btn.disabled = false;
+  }
+}
+
+function toCSV() {
+  const rows = currentRows();
+  const head = ['#', 'type', 'title', 'url', 'lastmod', 'source_sitemap'];
+  const lines = [head.join(',')];
+  rows.forEach((u, i) => {
+    lines.push([i + 1, u.type, csvCell(u.title), csvCell(u.loc), csvCell(u.lastmod), csvCell(u.sitemap)].join(','));
+  });
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  const host = (DATA.site || 'sitemap').replace(/^https?:\/\//, '').replace(/[^\w.-]/g, '_');
+  a.download = host + '-urls.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function csvCell(s) {
+  s = String(s == null ? '' : s);
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+function escapeAttr(s) { return escapeHtml(s).replace(/'/g, '&#39;'); }
+
+// Events
+$('form').addEventListener('submit', (e) => { e.preventDefault(); run($('url').value.trim()); });
+$('filter').addEventListener('input', renderRows);
+$('titles').addEventListener('click', getTitles);
+$('csv').addEventListener('click', toCSV);
+document.querySelectorAll('.examples a').forEach(a => {
+  a.onclick = () => { $('url').value = a.dataset.ex; run(a.dataset.ex); };
+});
+document.querySelectorAll('thead th').forEach(th => {
+  th.onclick = () => {
+    const k = th.dataset.sort;
+    if (sortKey === k) sortDir *= -1; else { sortKey = k; sortDir = 1; }
+    renderRows();
+  };
+});
+</script>
+</body>
+</html>
