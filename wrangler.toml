@@ -1,0 +1,14 @@
+# Cloudflare Worker config. The dashboard deploys this repo with
+# `npx wrangler deploy`, which reads this file.
+#
+# - `main` is the Worker script that handles /api/* requests.
+# - `[assets]` serves the static frontend from ./public. Requests that don't
+#   match a static file fall through to the Worker (so /api/* reaches our code,
+#   while / serves public/index.html).
+name = "sitemapexplorer"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
