@@ -41,11 +41,13 @@ That's it — there is no `npm install` step because there are no dependencies.
 ```
 sitemap-explorer/
 ├── server.js                 # Local zero-dep HTTP server (serves UI + API)
+├── worker.js                 # Cloudflare Worker entry point (the live deploy)
+├── wrangler.toml             # Cloudflare Worker + static-assets config
 ├── lib/sitemap.js            # Core crawler (runtime-agnostic: Node + Workers)
 ├── api/explore.js            # Serverless wrapper for Vercel
 ├── api/titles.js             # Serverless wrapper for Vercel
-├── functions/api/explore.js  # Cloudflare Pages Function
-├── functions/api/titles.js   # Cloudflare Pages Function
+├── functions/api/explore.js  # Cloudflare Pages Function (alt. to Workers)
+├── functions/api/titles.js   # Cloudflare Pages Function (alt. to Workers)
 ├── public/index.html         # Single-file frontend UI
 ├── vercel.json               # Vercel deploy config
 └── package.json
@@ -73,21 +75,24 @@ Returns JSON:
 
 ## Deploy as a public "tool website"
 
-**Cloudflare Pages (free tier):**
+**Cloudflare Workers (what the live demo runs on):**
 
-Connect this GitHub repo in the Cloudflare dashboard → Workers & Pages → Create →
-Pages. Use these build settings:
+Connect this GitHub repo in the Cloudflare dashboard. The project deploys with
+`npx wrangler deploy`, driven by two files in the repo:
 
-| Setting | Value |
-|---|---|
-| Framework preset | **None** |
-| Build command | *(leave empty)* |
-| Build output directory | **`public`** |
+- `wrangler.toml` — declares the Worker (`worker.js`) and serves the static
+  frontend from `./public` via the `ASSETS` binding.
+- `worker.js` — handles `/api/explore` and `/api/titles`; all other requests
+  fall through to the static files.
 
-The `functions/` folder is detected automatically and serves `/api/explore` and
-`/api/titles` as Pages Functions. No build step, no compatibility flags needed.
-(Free tier allows 50 outbound requests per function call, so very large sites are
-capped at ~45 sitemap files; everything else works.)
+Build settings: **Build command** empty, **Deploy command** `npx wrangler deploy`,
+**Root directory** `/`. No compatibility flags needed — the crawler uses only
+Web-standard APIs. (Free tier allows 50 outbound requests per invocation, so very
+large sites are capped at ~45 sitemap files; everything else works.)
+
+> Note: `functions/` (Cloudflare **Pages** Functions) and `api/` (Vercel) are also
+> included so the same repo deploys on those platforms. The Workers path above is
+> what the live site uses.
 
 **Vercel (free tier):**
 
