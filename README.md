@@ -40,11 +40,14 @@ That's it — there is no `npm install` step because there are no dependencies.
 
 ```
 sitemap-explorer/
-├── server.js            # Local zero-dep HTTP server (serves UI + /api/explore)
-├── lib/sitemap.js       # Core crawler: discovery, parsing, classification
-├── api/explore.js       # Serverless wrapper (for Vercel-style deploys)
-├── public/index.html    # Single-file frontend UI
-├── vercel.json          # Deploy config
+├── server.js                 # Local zero-dep HTTP server (serves UI + API)
+├── lib/sitemap.js            # Core crawler (runtime-agnostic: Node + Workers)
+├── api/explore.js            # Serverless wrapper for Vercel
+├── api/titles.js             # Serverless wrapper for Vercel
+├── functions/api/explore.js  # Cloudflare Pages Function
+├── functions/api/titles.js   # Cloudflare Pages Function
+├── public/index.html         # Single-file frontend UI
+├── vercel.json               # Vercel deploy config
 └── package.json
 ```
 
@@ -70,7 +73,23 @@ Returns JSON:
 
 ## Deploy as a public "tool website"
 
-**Vercel (recommended, free tier):**
+**Cloudflare Pages (free tier):**
+
+Connect this GitHub repo in the Cloudflare dashboard → Workers & Pages → Create →
+Pages. Use these build settings:
+
+| Setting | Value |
+|---|---|
+| Framework preset | **None** |
+| Build command | *(leave empty)* |
+| Build output directory | **`public`** |
+
+The `functions/` folder is detected automatically and serves `/api/explore` and
+`/api/titles` as Pages Functions. No build step, no compatibility flags needed.
+(Free tier allows 50 outbound requests per function call, so very large sites are
+capped at ~45 sitemap files; everything else works.)
+
+**Vercel (free tier):**
 
 ```bash
 npm i -g vercel
