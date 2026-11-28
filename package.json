@@ -1,6 +1,6 @@
 {
   "name": "sitemap-explorer",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Competitor Sitemap Explorer - paste a website, discover all its post/pages from sitemaps.",
   "type": "module",
   "main": "server.js",
